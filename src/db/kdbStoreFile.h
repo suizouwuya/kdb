@@ -55,21 +55,7 @@
 交换文件：
     redocache.dat.swap
 
----性能测试（参考数据）---
-ARM 虚拟机：
-    24413 ms/100000数据op=0.244， 244us/op，4096 op/s
-x86 实体机：
-    15916/100000=0.15916, 159us/op, 6.282 ops/ms, 6282 op/s
-多线程优化：
-    4cpu-20线程 效果：4477 ms/100000 ops = 0.04477 ms/ops, 44.77us/ops, 22.33ops/ms, 22336 ops/s
-    4cpu-10线程 效果：6400 ms/100000 ops = 0.064 ms/ops, 60us/ops, 15.62ops/ms, 15625 ops/s
-    4cpu-30线程 效果：5053 ms/100000 ops
-    2025年7月28日16:34:35
-    4cpu-10线程 效果：4971 ms/100000 ops = 0.04971 ms/ops, 20116 ops/s
-    4cpu-20线程 效果：2922 ms/100000 ops = 0.02922 ms/ops, 34.22ops/ms, 34223 ops/s
-    4cpu-30线程 效果：1906 ms/100000 ops = 0.019 ms/ops, 52465 ops/s
-    4cpu-50线程 效果：1538 ms/100000 ops = 0.015 ms/ops, 65019 ops/s
-    16cpu-50线程x86（磁盘较差） 效果：8384 ms/10w ops
+---性能优化---
     prepare中fsync改为多线程并发fsync
     即：加锁-多线程write-解锁 - 等待fsync
         fsync线程：swap等待队列 - fsync - 通知等待队列

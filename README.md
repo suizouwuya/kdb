@@ -106,6 +106,8 @@ cp ../config/kdb.config.slave  ./kdb.config && ./testcluster
 ### 热加入
 主配置 `slaveip`/`slaveport` 为空时，可先单节点压测，运行中再启动备节点；主会自动停写降级、追平后升回可写。详见 [docs/architecture.md](docs/architecture.md)。
 
+压测数据与结论详见 [docs/benchmark.md](docs/benchmark.md)。
+
 ## TLS 与证书
 
 - 节点间通信始终启用 TLS（双向认证），证书由 `scripts/buildca.sh` 用 OpenSSL 生成的自签 CA 签发。
