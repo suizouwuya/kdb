@@ -1,0 +1,16 @@
+[cluster]
+clusterid=node1
+nodeid=node2
+is_deploy_master=0
+masterip=127.0.0.1
+masterport=18066
+slaveip=127.0.0.1
+slaveport=18067
+
+[network]
+connect_interval=3
+timeout=10
+
+[kdb]
+dbpath=./kdbdata_slave
+certdir=./cert

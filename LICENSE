@@ -1,0 +1,54 @@
+kdb License (Learning and Communication Only)
+=============================================
+
+Copyright (c) 2026 kdb. All rights reserved.
+
+--------------------------------------------------------------------------
+English
+--------------------------------------------------------------------------
+
+This software and its source code (the "Software") are made available
+solely for personal study, learning, and technical communication.
+
+You MAY:
+  - read, build, and run the Software for personal, non-commercial study;
+  - reference its design and techniques for learning purposes.
+
+You MAY NOT, without prior written permission of the copyright holder:
+  - use the Software, in whole or in part, for any commercial purpose;
+  - redistribute, publish, sublicense, or sell the Software or derivative
+    works;
+  - remove or alter this license or the copyright notices.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
+OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+All rights not expressly granted herein are reserved.
+
+--------------------------------------------------------------------------
+中文（简体）
+--------------------------------------------------------------------------
+
+版权所有 (c) 2026 kdb，保留所有权利。
+
+本软件及其源代码（以下简称“本软件”）仅供个人学习、研究与技术交流使用。
+
+您可以：
+  - 出于个人非商业学习目的阅读、编译和运行本软件；
+  - 出于学习目的参考其设计与实现技术。
+
+未经版权持有者事先书面许可，您不得：
+  - 将本软件整体或部分用于任何商业用途；
+  - 重新分发、发布、再许可或出售本软件或其衍生作品；
+  - 移除或修改本许可声明及版权声明。
+
+本软件按“现状”提供，不附带任何明示或默示的担保，包括但不限于对适销性、
+特定用途适用性及不侵权的担保。在任何情况下，版权持有者均不对因使用本软件或
+与本软件相关而产生的任何索赔、损害或其他责任负责。
+
+凡本许可未明确授予的权利，均予以保留。
