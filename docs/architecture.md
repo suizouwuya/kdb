@@ -2,7 +2,7 @@
 
 English: [architecture.en.md](architecture.en.md)
 
-kdb 是一个主备复制键值存储，单个二进制内聚了存储引擎、一致性状态机与 TLS RPC 层。
+ksdb（Key Sync Database）是一个主备复制键值存储，单个二进制内聚了存储引擎、一致性状态机与 TLS RPC 层。
 
 ## 模块
 

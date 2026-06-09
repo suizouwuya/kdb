@@ -1,8 +1,8 @@
-# kdb
+# ksdb
 
 English | [简体中文](README.md)
 
-**kdb** is a self-contained, TLS-secured, strongly-consistent primary/standby
+**ksdb** (Key Sync Database) is a self-contained, TLS-secured, strongly-consistent primary/standby
 replicated **key-value (KV) database** library (C++11) that can be embedded
 directly as a KV store. It bundles a redo-log transactional storage engine, a
 two-node consistency state machine, online scale-out, and tamper detection,
@@ -90,7 +90,7 @@ Planned directions, not yet implemented in the current version:
 2. **Clustering with tunable consistency**: evolve two-phase commit (2PC) into three-phase (3PC) -- after a quorum finishes 1PC, 2PC asks nodes whether they are ready (reducing 3PC failure probability), then 3PC commits; with two consistency levels:
    - Strict mode: all nodes strongly consistent;
    - Relaxed mode: a majority of nodes strongly consistent.
-3. **Cluster-wide read consistency**: on read, wait until all prepared seqs less than the current max seq are committed before returning, so reads observe the latest committed data (for strict financial KV scenarios; not needed for KMS-like scenarios that require read RTO = 0).
+3. **Cluster-wide read consistency**: on read, wait until all prepared seqs less than the current max seq are committed before returning, so reads observe the latest committed data (for high-consistency KV scenarios; not needed for KMS-like scenarios that require read RTO = 0).
 
 ## Docs
 

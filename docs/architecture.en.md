@@ -2,7 +2,7 @@
 
 中文版：[architecture.md](architecture.md)
 
-kdb is a primary/standby replicated key-value store. A single binary embeds the
+ksdb (Key Sync Database) is a primary/standby replicated key-value store. A single binary embeds the
 storage engine, the consistency state machine, and a TLS RPC layer.
 
 ## Modules

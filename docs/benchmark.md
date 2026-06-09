@@ -47,7 +47,7 @@ read test done, ops=500000, elapsedMs=652, opsPerSec=766871.2
 
 ### 主备模式
 
-同机双进程演示，主备使用不同 `dbpath`（配置见 [`config/kdb.config.master`](../config/kdb.config.master) / [`config/kdb.config.slave`](../config/kdb.config.slave)）。
+同机双进程演示，主备使用不同 `dbpath`（配置见 [`config/kdb.config`](../config/kdb.config) / [`config/kdb.config.slave`](../config/kdb.config.slave)）。
 
 - 主节点：按各用例指定的线程参数运行 `testcluster`。
 - 备节点：统一 `./testcluster 10 6`（10 线程，6000 次操作），仅参与复制，不作为压测发起方。

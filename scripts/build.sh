@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# One-click build for kdb (library + stress-test executable).
+# One-click build for ksdb (library + stress-test executable).
 #
 # Steps:
 #   1. generate self-signed TLS certificates (if missing) via ./buildca.sh

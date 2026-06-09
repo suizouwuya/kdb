@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ## [0.1.0] - 2026-04-20
 
 ### Added
-- Initial standalone release of **kdb**: a self-contained, TLS-secured,
+- Initial standalone release of **ksdb**: a self-contained, TLS-secured,
   primary/standby strongly-consistent replicated key-value store.
 - Persistent storage engine with redo log and crash recovery (`src/db`).
 - Two-phase transactions: `prepare / commit / rollback`, conditional writes.
