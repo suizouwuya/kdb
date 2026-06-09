@@ -4,7 +4,7 @@
 #
 # Steps:
 #   1. generate self-signed TLS certificates (if missing) via ./buildca.sh
-#   2. configure + compile with CMake (Debug by default)
+#   2. configure + compile with CMake (Release by default; ./build.sh debug for Debug)
 #   3. copy kdb.config into build/ and prepare kdbdata/
 #
 # Output layout (all under <project-root>/build/):
@@ -32,8 +32,12 @@ if [ ! -f "$CERT_DIR/ca.crt" ]; then
 fi
 
 # 2) configure + build --------------------------------------------------------
-# Default Debug (-g -O0) for GDB; override: BUILD_TYPE=Release ./build.sh (-O3)
-BUILD_TYPE="${BUILD_TYPE:-Debug}"
+# Default Release (-O3); pass "debug" (any case) for Debug (-g -O0): ./build.sh debug
+if [ "${1:-}" ] && [ "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" = "debug" ]; then
+    BUILD_TYPE="Debug"
+else
+    BUILD_TYPE="${BUILD_TYPE:-Release}"
+fi
 CMAKE_ARGS=(
     -S "$ROOT_DIR"
     -B "$BUILD_DIR"

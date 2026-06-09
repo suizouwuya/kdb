@@ -75,7 +75,7 @@ bool kdbStore::clearLocalDbAndReopen()
     funcRemoveIfExists(root / "data");
     // 维护提醒：db 运行时若新增持久化文件类型，需在此同步清理，否则 clearLocalDb 会残留脏数据
     const char* runtimeFiles[] = {
-        "redosnap.dat", "tms.dat", "redocache.dat", "sha.redo", "sha.data"
+        "redosnap.dat", "redocache.dat", "sha.redo", "sha.data"
     };
     for (const char* name : runtimeFiles)
     {

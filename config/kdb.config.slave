@@ -1,5 +1,5 @@
 [cluster]
-clusterid=node1
+clusterid=cluster1
 nodeid=node2
 is_deploy_master=0
 masterip=127.0.0.1

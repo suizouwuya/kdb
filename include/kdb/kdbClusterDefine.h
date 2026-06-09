@@ -32,8 +32,9 @@ enum class kdbClusterState : uint8_t
     NONE = 0,
     SLAVE_UNREADABLE = 1,
     SLAVE_SYNCING = 2,
-    MASTER_READABLE = 3,
-    MASTER_WRITABLE = 4,
+    SLAVE_READABLE = 3,
+    MASTER_READABLE = 4,
+    MASTER_WRITABLE = 5,
 };
 
 class kdbClusterNotice : public kdbEnableSharedFromThis<kdbClusterNotice>

@@ -247,8 +247,6 @@ bool kdbClusterImpl::isCanWrite() const
 
 bool kdbClusterImpl::isCanRead() const
 {
-    if (!_node1.isSetMaster)
-        return false;
     return (_node1.state >= emNodeDataState::joined);
 }
 
@@ -2340,13 +2338,12 @@ kdbClusterState kdbClusterImpl::getNoticeState(emNodeDataState state)
     switch (state)
     {
     case emNodeDataState::unknown:
-        return kdbClusterState::NONE;
     case emNodeDataState::init:
         return kdbClusterState::NONE;
     case emNodeDataState::joining:
+        // 尚未完成初步同步(state<joined)，不可读
         return kdbClusterState::SLAVE_SYNCING;
     case emNodeDataState::joined:
-        return kdbClusterState::SLAVE_SYNCING;
     case emNodeDataState::synced:
     case emNodeDataState::donor:
         break;
@@ -2355,19 +2352,13 @@ kdbClusterState kdbClusterImpl::getNoticeState(emNodeDataState state)
         terminateProcess(kdbFormat::format("invalid node state [%s]", stateToString(state)));
     }
 
-    if (state == emNodeDataState::synced)
+    if (_node1.isSetMaster)
     {
-        if (_node1.isSetMaster)
-            return kdbClusterState::MASTER_READABLE;
-        return kdbClusterState::SLAVE_UNREADABLE;
-    }
-    if (state == emNodeDataState::donor)
-    {
-        if (_node1.isSetMaster)
+        if (state == emNodeDataState::donor)
             return kdbClusterState::MASTER_WRITABLE;
-        return kdbClusterState::SLAVE_UNREADABLE;
+        return kdbClusterState::MASTER_READABLE;
     }
-    return kdbClusterState::NONE;
+    return kdbClusterState::SLAVE_READABLE;
 }
 
 bool kdbClusterImpl::isClientAuthed() const

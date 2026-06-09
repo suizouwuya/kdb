@@ -2,46 +2,100 @@
 
 English | [简体中文](README.md)
 
-**kdb** is a self-contained, TLS-secured **primary/standby strongly-consistent
-replicated key-value store** library (C++11). It implements a redo-log
-transactional storage engine, a two-node data-consistency state machine,
-online node join, and tamper-detection, depending only on the STL, Linux
-system interfaces, OpenSSL and Boost. It is intended for studying the core
-mechanisms of distributed storage.
+**kdb** is a self-contained, TLS-secured, strongly-consistent primary/standby
+replicated **key-value (KV) database** library (C++11) that can be embedded
+directly as a KV store. It bundles a redo-log transactional storage engine, a
+two-node consistency state machine, online scale-out, and tamper detection,
+depending only on the STL / Linux / OpenSSL / Boost.
 
-> This project depends on Linux-only interfaces (epoll, etc.); build and run it on **Linux**.
+> Depends on Linux-only interfaces (epoll, etc.); build and run on **Linux**. Install the [dependencies](#dependencies) before the first build.
+
+## Performance & reliability
+
+- **RPO = 0**: strongly-consistent replication; zero data loss on failover (the peer has `prepare`d and `fsync`ed before the primary commits).
+- **Read RTO = 0**: the standby always holds a strongly-consistent read replica; reads bypass the replication path with zero rebuild and can take read traffic instantly.
+- **Write throughput**: ~86k ops/s single-node, ~34k ops/s primary/standby (NVMe).
+- **Read throughput**: ~860k ops/s (NVMe).
+
+Full methodology, environment comparison and raw logs: [docs/benchmark.md](docs/benchmark.md).
 
 ## Features
 
-- **Persistent storage engine**: data files + redo log, crash-recoverable; sharded by seqID with automatic rotation.
+- **Strongly-consistent primary/standby replication**: per-write two-phase (`prepare → commit/rollback`); both sides stay identical.
+- **Read replicas**: any node that has joined (`joined`+), including the standby, can serve reads directly from the in-memory KV view.
+- **Crash-recoverable**: data files + redo log (WAL), sharded by seqID with automatic rotation.
 - **Transactions**: two-phase `prepare / commit / rollback`, with conditional writes (`setIf` / `updateIf`).
-- **Primary/standby replication**: consistency replication driven by a state machine (`init → joining → joined → synced → donor`).
-- **Online join**: add a standby at runtime; the primary stops writes, degrades, catches up, then resumes writable.
+- **Online scale-out**: add a standby at runtime; the primary stops writes, degrades, catches up, then resumes writable.
 - **Tamper detection**: SHA-based fingerprints of data / redo, checked at startup and at runtime.
 - **TLS everywhere**: inter-node traffic always uses mutual authentication.
 - **No proprietary dependencies**: only STL / Linux / OpenSSL / Boost; statically linked so no extra `.so` at runtime.
 
-## Layout
+## Quick start
 
+One-click build and single-node stress test (certs auto-generated; Boost/OpenSSL statically linked):
+
+```bash
+cd scripts && bash ./build.sh        # one-click build, output under ../build/
+cd ../build && ./testcluster 150 500 # 150 threads, 500x1000 writes + reads
 ```
-kdb/
-├── CMakeLists.txt        # root project: builds libkdbcluster + testcluster
-├── include/kdb/          # public headers (kdbCluster.h, kdbClusterDefine.h)
-├── src/
-│   ├── base/             # cross-platform basics (prec header, coding, TLS certs)
-│   ├── util/             # utilities (logging, config, file, lock, event, ByteBuffer)
-│   ├── db/               # storage engine (kdbStore / kdbStoreFile)
-│   ├── rpc/              # inter-node RPC protocol and framework
-│   ├── network/          # epoll / TLS network layer
-│   └── cluster/          # primary/standby consistency cluster (kdbClusterImpl)
-├── tests/cluster/        # multi-threaded stress test / demo (testcluster)
-├── config/               # sample configs (single node / master / slave)
-├── scripts/              # build.sh (one-click), buildca.sh (self-signed certs)
-├── docs/                 # design notes and TODO
-├── LICENSE
-├── CHANGELOG.md
-└── README.en.md
+
+`testcluster [threads] [ops_in_thousands]`: multi-threaded `set` writes first, then randomized `get` read verification.
+
+### Online scale-out: add a standby (read replica)
+
+Reuse the same certificates; the standby uses a separate `dbpath`:
+
+```bash
+cp -pr build build2
+cp config/kdb.config.slave build2/kdb.config
+cd build2 && ./testcluster 10 6
 ```
+
+The primary is not writable until the standby catches up; once the standby authenticates and finishes syncing, the primary resumes writable and the standby serves reads as a read replica. See [config/kdb.config](config/kdb.config) (primary) and [config/kdb.config.slave](config/kdb.config.slave) (standby).
+
+## Consistency state machine
+
+Each node keeps a data state: `init → joining → joined → synced → donor`. A node can serve reads once joined (`joined`+); only a node set as master in `donor` can serve writes.
+
+```mermaid
+stateDiagram-v2
+    [*] --> init
+    init --> joining: deploy-master enters directly / connected + authed
+    joining --> joined: initial sync done (deploy-master skips sync)
+    joined --> synced: prepared transactions caught up
+    synced --> donor: set master AND (single node OR standby synced and agrees)
+
+    donor --> synced: set standby / session changed (auto demote)
+    synced --> joined: restart (state persisted up to joined)
+    donor --> joined: restart
+    joining --> init: auth lost / disconnected (non deploy-master fallback)
+```
+
+- **Promote**: once a node reaches `synced`, setting it as master promotes it to `donor` (writable); in a replicated setup the peer must be `synced` and agree before the primary promotes and marks the peer as standby.
+- **Demote**: setting a node as standby triggers `donor → synced` (stops writes); a changed primary/standby session auto-demotes the primary to avoid split-brain; if the peer goes offline while in `donor`, its tracked state drops to `synced`.
+- **Restart**: state is persisted at most to `joined`; after restart a node re-catches-up from `joined` instead of serving on stale state.
+
+### Setting master (isSetMaster)
+
+- **Static config**: `is_deploy_master=1` in `kdb.config` marks the deploy master; a single node (no standby) auto-sets `isSetMaster=true` at the `synced` stage and promotes to `donor`.
+- **Runtime switch**: a tool RPC (`onRequestToolSetState`) sets a node to master/slave; `isSetMaster` is persisted to the cluster state file, and setting one node as master notifies the peer to clear its `isSetMaster`, guaranteeing a single global master.
+
+More details: [docs/architecture.en.md](docs/architecture.en.md).
+
+## Roadmap
+
+Planned directions, not yet implemented in the current version:
+
+1. **Multi-node concurrent writes (multi-master)**: partition the write space via seq partitioning (or an explicit "partition ID") so multiple nodes write in parallel, enabling multi-master writes.
+2. **Clustering with tunable consistency**: evolve two-phase commit (2PC) into three-phase (3PC) -- after a quorum finishes 1PC, 2PC asks nodes whether they are ready (reducing 3PC failure probability), then 3PC commits; with two consistency levels:
+   - Strict mode: all nodes strongly consistent;
+   - Relaxed mode: a majority of nodes strongly consistent.
+3. **Cluster-wide read consistency**: on read, wait until all prepared seqs less than the current max seq are committed before returning, so reads observe the latest committed data (for strict financial KV scenarios; not needed for KMS-like scenarios that require read RTO = 0).
+
+## Docs
+
+- Architecture and write path: [docs/architecture.en.md](docs/architecture.en.md)
+- Stress-test report: [docs/benchmark.md](docs/benchmark.md)
 
 ## Dependencies
 
@@ -59,72 +113,6 @@ sudo apt install -y build-essential cmake libssl-dev \
 sudo yum install -y gcc-c++ make cmake openssl-devel boost-devel
 ```
 
-## Build
-
-One-click (Debug by default, convenient for GDB):
-```bash
-cd scripts
-./build.sh                 # or BUILD_TYPE=Release ./build.sh
-```
-
-`build.sh` will:
-1. generate self-signed certificates into `build/cert/` via `buildca.sh` (if missing);
-2. configure and compile with CMake, producing `build/testcluster` and the static library `libkdbcluster.a`;
-3. copy `config/kdb.config` into `build/` and prepare `build/kdbdata/`.
-
-Manual build:
-```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-      -DBoost_USE_STATIC_LIBS=ON -DOPENSSL_USE_STATIC_LIBS=ON
-cmake --build build -j
-```
-
-## Run
-
-### Single node
-```bash
-cd build
-./testcluster              # uses kdb.config beside the executable
-./testcluster 20 5         # 20 threads, 5000 operations
-```
-
-### Primary/standby (same host demo)
-Use **different `dbpath`** so the two processes do not share the cluster state file:
-
-| Role | Sample config | Port |
-|------|---------------|------|
-| deploy master node1 | `config/kdb.config.master` | 18066 |
-| standby node2       | `config/kdb.config.slave`  | 18067 |
-
-```bash
-cd build
-# terminal 1: master
-cp ../config/kdb.config.master ./kdb.config && ./testcluster
-# terminal 2: standby (separate dir, different dbpath)
-cp ../config/kdb.config.slave  ./kdb.config && ./testcluster
-```
-Before the standby comes online the deploy master never enters `donor`, so
-`isCanWrite()` is false; both sides become writable only after the standby
-authenticates and finishes syncing.
-
-### Online join
-When `slaveip`/`slaveport` are empty in the master config, you can stress-test a
-single node first and start the standby at runtime; the master will stop writes,
-degrade, catch up, then resume writable. See [docs/architecture.md](docs/architecture.md).
-
-## TLS and certificates
-
-- Inter-node traffic always uses TLS (mutual auth); certificates are issued by a
-  self-signed CA generated by `scripts/buildca.sh` using OpenSSL.
-- The certificate directory is configured via `[kdb] certdir` in `kdb.config`
-  (default `./cert`, relative to the config file); the `KDB_CERT_DIR` environment
-  variable overrides it (for debugging / build scripts only).
-
-## Known issues
-
-See [docs/TODO.en.md](docs/TODO.en.md) (cross-endian portability, OpenSSL version warnings, etc.).
-
 ## License
 
-This project is **not open source. It is for learning and technical
-communication only; all rights reserved.** See [LICENSE](LICENSE).
+This project is open-sourced under the **BSD-3-Clause** license. See [LICENSE](LICENSE).

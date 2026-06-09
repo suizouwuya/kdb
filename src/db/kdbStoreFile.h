@@ -17,13 +17,6 @@
     data00001.dat.swap data00002.dat.swap ...
     内容与原内容完全相同
 
----tms 事务管理状态 存储协议(redo log时刷新)---
-位置：<_dbdir>/data/tms.dat
-文件命名：tms.dat
-文件内容：记录真实seq&redo的最大id
-    maxseq=<xxxx>
-    maxredo=<xxxx>
-
 ---redo快照文件---
 位置：<_dbdir>/data/redosnap.dat
 文件命名：redosnap.dat
