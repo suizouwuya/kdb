@@ -1,7 +1,7 @@
 /******************************************************************************
- * Copyright (c) 2026 kdb. All rights reserved.
+ * Copyright (c) 2026 ksdb. All rights reserved.
  *
- * For learning and communication only.
+ * SPDX-License-Identifier: BSD-3-Clause
  ******************************************************************************/
 // Defined before any <openssl/...> include so SHA256_Init/Update/Final keep
 // working without OpenSSL 3.0 deprecation warnings (see kdbSha.h for rationale).

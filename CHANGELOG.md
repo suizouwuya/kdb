@@ -19,7 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 - Reorganized into a standard open-source layout (`include/` + `src/` +
-  `tests/` + `docs/` + `cmake/`).
+  `tests/` + `docs/`).
 - Normalized legacy naming to the `kdb*` family, cleaned up include guards, and
   removed vendor-specific markers from sources and documentation.
 - Replaced the in-house build system with a self-contained CMake project that

@@ -5,6 +5,11 @@
 ksdb (Key Sync Database) is a primary/standby replicated key-value store. A single binary embeds the
 storage engine, the consistency state machine, and a TLS RPC layer.
 
+> Design rationale -- why multi-threaded instead of single-threaded, why 2PC
+> instead of Raft, comparisons with Redis replication / MariaDB semi-sync /
+> Galera, and the ms-to-us performance optimization journey -- is documented in
+> [design.md](design.md) (Chinese only for now).
+
 ## Modules
 
 - **db** (`kdbStore`, `kdbStoreFile`): the storage engine. Writes go through a
@@ -48,7 +53,10 @@ two-phase replication (`prepare -> commit/rollback`) keeps both sides identical.
 Any node at `joined` or above (including the standby) serves reads from its
 in-memory KV view, off the replication path. Combined with per-write two-phase
 replication this gives RPO = 0 (no committed data lost on failover) and read
-RTO = 0 (the standby always holds a ready, strongly-consistent read replica).
+RTO = 0 (the standby always holds a ready read replica). Note: standby reads
+may briefly lag the primary (while a transaction is `prepared` but not yet
+`commit`ted on the standby, it still returns the old value), so stale reads
+are possible.
 
 ## Write path
 

@@ -1,7 +1,7 @@
 /******************************************************************************
- * Copyright (c) 2026 kdb. All rights reserved.
+ * Copyright (c) 2026 ksdb. All rights reserved.
  *
- * For learning and communication only.
+ * SPDX-License-Identifier: BSD-3-Clause
  ******************************************************************************/
 #ifndef KDB_PUBLIC_KDBCLUSTER_H_
 #define KDB_PUBLIC_KDBCLUSTER_H_
@@ -15,7 +15,6 @@ public:
     virtual ~kdbCluster() = default;
 
     // init -> registerNotice(可选) -> run -> stop
-    // @param   path        the directory path of the kdb db
     // @param   configPath  the path of the config file
     virtual bool init(const std::string& configPath) = 0;
     virtual bool registerNotice(std::weak_ptr<kdbClusterNotice> notice) = 0;

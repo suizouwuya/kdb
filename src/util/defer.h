@@ -1,7 +1,7 @@
 /******************************************************************************
- * Copyright (c) 2026 kdb. All rights reserved.
+ * Copyright (c) 2026 ksdb. All rights reserved.
  *
- * For learning and communication only.
+ * SPDX-License-Identifier: BSD-3-Clause
  ******************************************************************************/
 #ifndef CPPCOMMON_SRC_CPPUTILS_DEFER_H_
 #define CPPCOMMON_SRC_CPPUTILS_DEFER_H_

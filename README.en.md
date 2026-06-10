@@ -2,7 +2,7 @@
 
 English | [简体中文](README.md)
 
-**ksdb** (Key Sync Database) is a self-contained, TLS-secured, strongly-consistent primary/standby
+**ksdb** (Key Sync Database; code and configuration consistently use the `kdb` prefix) is a self-contained, TLS-secured, strongly-consistent primary/standby
 replicated **key-value (KV) database** library (C++11) that can be embedded
 directly as a KV store. It bundles a redo-log transactional storage engine, a
 two-node consistency state machine, online scale-out, and tamper detection,
@@ -12,8 +12,8 @@ depending only on the STL / Linux / OpenSSL / Boost.
 
 ## Performance & reliability
 
-- **RPO = 0**: strongly-consistent replication; zero data loss on failover (the peer has `prepare`d and `fsync`ed before the primary commits).
-- **Read RTO = 0**: the standby always holds a strongly-consistent read replica; reads bypass the replication path with zero rebuild and can take read traffic instantly.
+- **RPO = 0**: strongly-consistent replication; zero loss of committed data on failover (the peer has `prepare`d and `fsync`ed before the primary commits).
+- **Read RTO = 0**: the standby always holds a ready-to-serve read replica; reads bypass the replication path with zero rebuild and can take read traffic instantly (standby reads may briefly lag the primary, see below).
 - **Write throughput**: ~86k ops/s single-node, ~34k ops/s primary/standby (NVMe).
 - **Read throughput**: ~860k ops/s (NVMe).
 
@@ -22,11 +22,13 @@ Full methodology, environment comparison and raw logs: [docs/benchmark.md](docs/
 ## Features
 
 - **Strongly-consistent primary/standby replication**: per-write two-phase (`prepare → commit/rollback`); both sides stay identical.
-- **Read replicas**: any node that has joined (`joined`+), including the standby, can serve reads directly from the in-memory KV view.
+- **Read replicas**: any node that has joined (`joined`+), including the standby, can serve reads directly from the in-memory KV view; note that standby reads may briefly lag the primary (stale reads possible) -- see the [Roadmap](#roadmap) for the planned fix.
 - **Crash-recoverable**: data files + redo log (WAL), sharded by seqID with automatic rotation.
 - **Transactions**: two-phase `prepare / commit / rollback`, with conditional writes (`setIf` / `updateIf`).
 - **Online scale-out**: add a standby at runtime; the primary stops writes, degrades, catches up, then resumes writable.
 - **Tamper detection**: SHA-based fingerprints of data / redo, checked at startup and at runtime.
+- **Hierarchical prefix lookup**: `findKeys` searches keys by prefix, with or without child levels.
+- **Runtime ops RPC**: tool RPCs to switch primary/standby roles online, query cluster state, and remove nodes.
 - **TLS everywhere**: inter-node traffic always uses mutual authentication.
 - **No proprietary dependencies**: only STL / Linux / OpenSSL / Boost; statically linked so no extra `.so` at runtime.
 
@@ -40,6 +42,7 @@ cd ../build && ./testcluster 150 500 # 150 threads, 500x1000 writes + reads
 ```
 
 `testcluster [threads] [ops_in_thousands]`: multi-threaded `set` writes first, then randomized `get` read verification.
+Write throughput is similar across 100-200 threads; read throughput peaks around 120 threads. See [docs/benchmark.md](docs/benchmark.md) for tuning data.
 
 ### Online scale-out: add a standby (read replica)
 
@@ -81,6 +84,14 @@ stateDiagram-v2
 - **Runtime switch**: a tool RPC (`onRequestToolSetState`) sets a node to master/slave; `isSetMaster` is persisted to the cluster state file, and setting one node as master notifies the peer to clear its `isSetMaster`, guaranteeing a single global master.
 
 More details: [docs/architecture.en.md](docs/architecture.en.md).
+
+## Limitations
+
+- **Data model**: string KV only (no hash / list / set / zset).
+- **Deletion**: key deletion is not exposed in the public API yet (the storage layer reserves a `DEL` operation type).
+- **Topology**: two-node primary/standby with a single writer; multi-node clustering is on the [Roadmap](#roadmap).
+- **Memory**: the full KV set resides in the in-memory view, so dataset size is bounded by RAM.
+- **Protocol**: embedded as a C++ library; inter-node traffic uses a custom TLS RPC protocol (not Redis RESP).
 
 ## Roadmap
 

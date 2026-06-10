@@ -1,7 +1,7 @@
 /******************************************************************************
- * Copyright (c) 2026 kdb. All rights reserved.
+ * Copyright (c) 2026 ksdb. All rights reserved.
  *
- * For learning and communication only.
+ * SPDX-License-Identifier: BSD-3-Clause
  ******************************************************************************/
 #ifndef KDB_NETWORK_KDBSESSION_H_
 #define KDB_NETWORK_KDBSESSION_H_

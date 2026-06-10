@@ -11,6 +11,18 @@ ksdb（Key Sync Database）是一个主备复制键值存储，单个二进制�
 - **rpc / network**：基于 epoll、全程 TLS 的轻量请求/响应 RPC 框架。
 - **cluster**（`kdbClusterImpl`）：对外 `kdbCluster` 接口 + 主备一致性状态机。
 
+```mermaid
+flowchart TB
+    App[业务代码] -->|"set / get / findKeys"| ClusterAPI["kdbCluster 接口"]
+    ClusterAPI --> ClusterImpl["cluster：kdbClusterImpl（主备一致性状态机）"]
+    ClusterImpl --> Store["db：kdbStore（内存 KV 视图 + 事务）"]
+    ClusterImpl --> Rpc["rpc：请求/响应框架"]
+    Rpc --> Net["network：epoll + TLS 双向认证"]
+    Net <-->|"复制 / 运维 RPC"| Peer["对端节点"]
+    Store --> StoreFile["db：kdbStoreFile（redo WAL + data checkpoint）"]
+    StoreFile --> Disk[("kdbdata/ 目录：redo、data、ha")]
+```
+
 ## 一致性状态机
 
 ```
@@ -40,7 +52,8 @@ init -> joining -> joined -> synced -> donor
 
 任何 `joined` 及以上的节点（含备）都从内存 KV 视图提供读、不经复制路径。
 结合逐笔两阶段复制，得到 RPO = 0（已提交数据故障切换不丢）与读 RTO = 0（备始终持有
-就绪的强一致只读副本）。
+就绪的只读副本）。注意：备节点读取可能短暂滞后于主（事务在备上 `prepared`
+但尚未 `commit` 期间，备仍返回旧值），即存在读旧数据的可能。
 
 ## 写入路径
 
@@ -48,6 +61,27 @@ init -> joining -> joined -> synced -> donor
 2. 引擎 `prepare` 事务（追加 redo 日志并 fsync）；
 3. 在复制集群中，对端 prepare 同一事务；
 4. `commit` 应用到内存视图并安排 checkpoint。
+
+主备模式下一次写入的两阶段时序：
+
+```mermaid
+sequenceDiagram
+    participant C as 客户端
+    participant M as 主（donor）
+    participant S as 备（synced）
+
+    C->>M: set(k, v)
+    M->>M: prepare：追加 redo 日志 + fsync
+    M->>S: 复制事务（prepare）
+    S->>S: prepare：追加 redo 日志 + fsync
+    S-->>M: prepare 确认
+    M->>M: commit：应用内存视图（commit 日志异步落盘）
+    M->>S: commit
+    S->>S: commit：应用内存视图
+    S-->>M: commit 确认
+    M-->>C: 返回成功
+    Note over M,S: 对端 prepare 失败 / 超时则双方 rollback（同步落盘）
+```
 
 ## 存储布局与落盘时机
 
