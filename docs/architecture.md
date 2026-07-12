@@ -4,6 +4,10 @@ English: [architecture.en.md](architecture.en.md)
 
 ksdb（Key Sync Database）是一个主备复制键值存储，单个二进制内聚了存储引擎、一致性状态机与 TLS RPC 层。
 
+> 设计缘由——为什么多线程而不是单线程、为什么 2PC 而不是 Raft、与 Redis 复制 /
+> MariaDB 半同步 / Galera 的对比、以及毫秒到微秒的性能优化历程——见
+> [design.md](design.md)。
+
 ## 模块
 
 - **db**（`kdbStore` / `kdbStoreFile`）：存储引擎。写入先落 redo 日志（WAL），

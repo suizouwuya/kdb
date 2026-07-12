@@ -8,6 +8,10 @@ directly as a KV store. It bundles a redo-log transactional storage engine, a
 two-node consistency state machine, online scale-out, and tamper detection,
 depending only on the STL / Linux / OpenSSL / Boost.
 
+Design rationale -- why per-write 2PC instead of Raft, why the earlier
+raft + leveldb approach was abandoned, and the ms-to-us optimization journey --
+is documented in [docs/design.md](docs/design.md) (Chinese only for now).
+
 > Depends on Linux-only interfaces (epoll, etc.); build and run on **Linux**. Install the [dependencies](#dependencies) before the first build.
 
 ## Performance & reliability
@@ -106,6 +110,7 @@ Planned directions, not yet implemented in the current version:
 ## Docs
 
 - Architecture and write path: [docs/architecture.en.md](docs/architecture.en.md)
+- Design rationale and trade-offs: [docs/design.md](docs/design.md) (Chinese only for now)
 - Stress-test report: [docs/benchmark.md](docs/benchmark.md)
 
 ## Dependencies

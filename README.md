@@ -6,6 +6,8 @@
 可作为嵌入式 KV 存储直接集成。它内聚了带 redo 日志的事务存储引擎、双机一致性状态机、
 在线扩容与防篡改校验，仅依赖 STL / Linux / OpenSSL / Boost。
 
+设计取舍——为什么逐笔 2PC 而不是 Raft、为什么放弃此前的 raft + leveldb 方案、以及毫秒到微秒的优化历程——见 [docs/design.md](docs/design.md)。
+
 > 仅依赖 Linux 专有接口（epoll 等），需在 **Linux** 上编译运行。首次构建前请先安装[环境依赖](#环境依赖)。
 
 ## 性能与可靠性指标
@@ -103,6 +105,7 @@ stateDiagram-v2
 ## 相关文档
 
 - 架构与写入路径：[docs/architecture.md](docs/architecture.md)
+- 设计取舍与选型对比：[docs/design.md](docs/design.md)
 - 压力测试报告：[docs/benchmark.md](docs/benchmark.md)
 
 ## 环境依赖
